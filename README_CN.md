@@ -12,13 +12,16 @@
 
 ## 🌟 补丁核心特性
 
-### 1. 深度透出与安全审计 (Execution Observability & Security)
-1. **历史轮次步骤全量永驻**：彻底重构轮次容器生命周期，无论进行多少轮新对话、无论是否点击“记忆已更新”，历史各轮的工具调用记录永久保留在各自气泡下方，杜绝组件卸载清空。
-2. **高危命令实时分析与醒目警示**：前端动态识别如 `rmdir /s`、`del /f /s /q`、`format` 等破坏性命令，渲染带脉冲动效的 `⚠️ 高危指令` 红色警示徽章。
-3. **详细操作参数代码化透出**：不再只显示空洞的一句话，每个步骤均以代码块形式直接展示真实的终端执行命令（`terminal.command`）、读写文件绝对路径（`textEditor.path`）、检索关键词（`searchScholar.queries`）及 MCP 调用参数，支持一键点击复制。
-4. **敏感凭据自动脱敏**：前端实时过滤并遮蔽 GitHub Token (`gho_***`)、OpenAI/Anthropic API Key (`sk-***`) 及 Bearer Authorization，防止会话截图外泄。
-5. **一键导出 Markdown 审计报告**：每一轮次右上角新增“📥 导出日志”按钮，随时导出标准 Markdown 格式的完整步骤审计文件。
-6. **五态状态机联动**：细分成功（✓）、进行中（●）、失败（✕）、已取消（⊘）、进度流（ℹ），操作状态一目了然。
+### 1. 深度透出、高性能渲染与安全审计 (Observability, Performance & Security)
+1. **历史轮次步骤全量永驻 + 增量无重复分片**：彻底重构轮次容器生命周期，无论进行多少轮新对话或点击“记忆已更新”，执行步骤永久可查；同时基于 `lastAnchorAt` 边界切分单条回复增量与 `afterAnchorId` 锚定 `liveStatus`，彻底消除同一轮多次回复之间“从第一条累计重复渲染 $O(M \times N)$”的膨胀问题。
+2. **借鉴 Manus 的高性能折叠与窗口化架构**：
+   - **尾部检查点增量索引**：采用 `WeakMap` 缓存事件快照与尾部回退检查点（`__getCueEventIndex`），流式逐字输出与尾部状态更新实现近似 $O(1)$ 索引命中，历史回复选择器引用保持 `===` 恒定，不触发重渲染。
+   - **默认折叠 + 窗口化渲染**：参考 Manus `stepCollapse` 设计，`Nz` / `TurnHistorySteps` / `O6` 均采用 `React.memo` 隔离、默认收起抽屉、点击按需展开单行明细与参数代码，超出 40 条自动分窗加载（支持 `+60 条` / `显示全部`）。
+   - **零热路径开销与重绘隔离**：消除渲染期同步 `JSON.stringify` 校验，移除无限脉冲动画滥用，对流光文本应用 CSS `contain: paint`，并对脱敏与风险识别启用 LRU 缓存。
+3. **破坏性命令预警**：实时识别 `rmdir /s`、`del /f /s /q`、`format`、`Remove-Item -Recurse` 等高危指令并展示 `⚠️ 破坏性指令预警` 徽章。
+4. **详细操作参数透出与一键复制**：单行列表点击即可展开终端命令（`terminal.command`）、读写路径（`textEditor.path`）、检索词及 MCP 参数代码块，支持右上角一键复制。
+5. **敏感凭据自动脱敏**：带 LRU 缓存保护的实时脱敏引擎，遮蔽 Private Key、GitHub Token (`gho_***`)、OpenAI/Anthropic Key (`sk-***`)、AWS AKIA、URL 凭据与本地用户路径，防止截图或导出泄露。
+6. **双粒度 Markdown 审计报告导出**：同时提供当前气泡增量导出（`📥 导出`）与所属完整轮次导出（`📥 整轮`）。
 
 ### 2. 本地 Agent 全能改造 (Full Local Agent Capabilities)
 1. **唤醒 Windows 原生桌面控制 (Computer Use)**：
@@ -134,7 +137,7 @@ flowchart TD
 
 ### 2. 避免崩溃的关键纪律 (Preventing `ChunkLoadError`)
 * **严格语法校验**：在将修改后的 Chunk 回写前，必须使用 Node.js 的 `new vm.Script(code)` 验证抽象语法树（AST）。若存在未闭合的括号或无效转义，Webpack 在动态 `import()` 时会抛出致命的 `ChunkLoadError`。
-* **原生二进制解包声明**：打包 `app.asar` 时必须附带 `--unpack "{dist/windows-worker.cjs,dist/dbCache/worker.cjs,dist/native/**}"`，否则 SQLite 原生驱动无法加载。
+* **原生二进制解包声明**：打包 `app.asar` 时必须附带 `--unpack "{windows-worker.cjs,worker.cjs,dbCache/worker.cjs}" --unpack-dir "dist/native"`，否则 SQLite 后台 Worker 与 Windows 原生辅助二进制无法正确释放到 `app.asar.unpacked`。
 
 详细的逆向工程说明与符号自动化提取脚本请参阅 [docs/MIGRATION_GUIDE_FOR_AI.md](docs/MIGRATION_GUIDE_FOR_AI.md)。
 

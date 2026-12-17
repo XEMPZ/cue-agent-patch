@@ -22,13 +22,15 @@ function injectPatch(chunkFilePath) {
   const th = fs.readFileSync(path.join(modulesDir, 'turn_history_component.js'), 'utf8');
 
   console.log('[1/5] Injecting common_helpers and enhanced O6 component...');
+  const hpComment = code.indexOf('/* Cue Deep Unveil - Shared');
   const bpStart = code.indexOf('function __isBoilerplateText');
   const o6Start = code.indexOf('function O6({');
   const o6End = code.indexOf('O0._id=', o6Start);
   if (o6Start === -1 || o6End === -1) {
     throw new Error('Could not locate O6 component bounds');
   }
-  const helperInsertPos = (bpStart !== -1 && bpStart < o6Start) ? bpStart : o6Start;
+  const helperCandidates = [hpComment, bpStart].filter(p => p !== -1 && p < o6Start);
+  const helperInsertPos = helperCandidates.length ? Math.min(...helperCandidates) : o6Start;
   code = code.slice(0, helperInsertPos) + helpers + '\n' + o6 + '\n' + code.slice(o6End);
 
   console.log('[2/5] Injecting enhanced Nz component (step drawer card)...');

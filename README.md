@@ -13,10 +13,11 @@
 
 ## ⚡ Highlights
 
-* **Permanent Turn-History Retention**: Prevents React unmounting when new turns start or when "Memory updated" is clicked. Every single tool invocation remains anchored under its respective message bubble forever.
-* **Risk Command Detection**: Real-time identification of destructive commands (`rmdir /s`, `del /f /s /q`, `format`, etc.) with animated warning badges (`⚠️ 高危指令`).
-* **Sensitive Token Masking**: Real-time redaction of GitHub Tokens, OpenAI API keys, and Bearer authorizations to prevent credential leaks.
-* **One-Click Audit Log Export**: Easily export full turn execution histories into standard Markdown (`📥 导出日志`).
+* **Permanent Turn-History Retention**: Prevents React unmounting when new turns start or when "Memory updated" is clicked, while eliminating cumulative cross-message duplication via non-overlapping per-reply delta boundaries (`prevAnchorId` / `afterAnchorId`).
+* **Manus-Grade High-Performance Rendering**: Uses an O(1) tail-checkpoint incremental event indexer (`WeakMap` + `lastAnchorAt`), selector-level reference stability, `React.memo` isolation (`Nz`, `O6`, `TurnHistorySteps`), default-collapsed step drawers (`展开 ▼`), 40-step windowed lists (`+60 条` / `显示全部`), CSS `[contain:paint]` / `contain: layout style`, and LRU-cached redaction & command risk detection—keeping large sessions (2,600+ events / 390+ messages) smooth at ~1 ms per token update.
+* **Risk Command Detection**: Real-time identification of destructive commands (`rmdir /s`, `del /f /s /q`, `format`, etc.) with warning badges (`⚠️ 破坏性指令预警`).
+* **Sensitive Token Masking**: LRU-cached real-time redaction of GitHub Tokens, OpenAI/Anthropic API keys, private keys, database passwords, URL credentials, and Bearer authorizations.
+* **One-Click Audit Log Export**: Export either a single reply's delta steps (`📥 导出`) or the entire user turn timeline (`📥 整轮`) into standard Markdown.
 * **Native Windows Computer Use Unlocked**: Ported from parent software ManusStudio, enabling local keyboard/mouse control and QuickJS execution on Windows.
 * **Zero-Elevation Python Toolchain**: Isolated Python 3.13 environment automatically injected into `PATH` and `VIRTUAL_ENV`, eliminating admin elevation barriers.
 * **Custom MCP Host Integration**: Automatically merges `%USERPROFILE%\.cue\mcp_servers.json` into runtime configurations.

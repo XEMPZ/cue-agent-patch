@@ -146,7 +146,7 @@ console.log('[Pack] Repacking modified app into app.asar...');
 const tempAsar = path.join(os.tmpdir(), `app_repacked_${Date.now()}.asar`);
 
 try {
-  execSync(`npx --yes @electron/asar pack "${tmpDir}" "${tempAsar}" --unpack "{dist/windows-worker.cjs,dist/dbCache/worker.cjs,dist/native/**}"`, {
+  execSync(`npx --yes @electron/asar pack "${tmpDir}" "${tempAsar}" --unpack "{windows-worker.cjs,worker.cjs,dbCache/worker.cjs}" --unpack-dir "dist/native"`, {
     stdio: 'inherit',
     windowsHide: true
   });
@@ -154,6 +154,12 @@ try {
   console.log(`[Deploy] Overwriting ${asarPath}...`);
   fs.copyFileSync(tempAsar, asarPath);
   fs.unlinkSync(tempAsar);
+  const tempUnpacked = tempAsar + '.unpacked';
+  const destUnpacked = asarPath + '.unpacked';
+  if (fs.existsSync(tempUnpacked)) {
+    fs.cpSync(tempUnpacked, destUnpacked, { recursive: true, force: true });
+    fs.rmSync(tempUnpacked, { recursive: true, force: true });
+  }
 
   // Cleanup temp dir
   fs.rmSync(tmpDir, { recursive: true, force: true });

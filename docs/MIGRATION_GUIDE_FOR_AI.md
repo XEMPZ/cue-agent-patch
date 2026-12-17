@@ -162,7 +162,7 @@ console.log(extractSymbols(fs.readFileSync('path/to/new/chunk.js', 'utf8')));
 Cue uses native Node.js addons (`better-sqlite3` and Windows worker binaries). If you repack `app.asar` without unpacking native binaries, Cue will crash on boot with `Module did not self-register`:
 - **Always specify `--unpack` flags**:
   ```bash
-  npx --yes @electron/asar pack "<srcDir>" "<destAsar>" --unpack "{dist/windows-worker.cjs,dist/dbCache/worker.cjs,dist/native/**}"
+  npx --yes @electron/asar pack "<srcDir>" "<destAsar>" --unpack "{windows-worker.cjs,worker.cjs,dbCache/worker.cjs}" --unpack-dir "dist/native"
   ```
 
 ### 3. Template Literal String Interpolation in Scripts
