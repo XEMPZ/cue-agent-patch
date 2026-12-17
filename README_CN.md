@@ -33,6 +33,9 @@
    - 彻底解决普通用户权限下无法通过管理员安装系统依赖、无法调用 Python 脚本的壁垒。
 3. **本地自定义 MCP 扩展器 (Custom MCP Host)**：
    - 在主进程注入热合并机制，自动读取用户级配置文件 `%USERPROFILE%\.cue\mcp_servers.json` 并与系统工具链无缝融合，用户可自由扩充任意标准 stdio/socket 本地 MCP 服务。
+4. **Windows 浏览器 OAuth 回调防劫持与系统代理支持**：
+   - 当微软商店版 `Cue`（UWP/MSIX）抢占 `cue://` 协议导致浏览器认证后无法回传 Token 时，主进程自动改用免冲突 `cuedev://` 回调通道并兼容接收 `cue://` / `cuedev://`。
+   - 将主进程 RPC 与设备注册请求桥接至 `electron.net.fetch`，解决 `globalThis.fetch` 忽略 Windows 系统代理导致的登录交换或接口超时问题。
 
 ---
 

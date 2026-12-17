@@ -21,6 +21,7 @@
 * **Native Windows Computer Use Unlocked**: Ported from parent software ManusStudio, enabling local keyboard/mouse control and QuickJS execution on Windows.
 * **Zero-Elevation Python Toolchain**: Isolated Python 3.13 environment automatically injected into `PATH` and `VIRTUAL_ENV`, eliminating admin elevation barriers.
 * **Custom MCP Host Integration**: Automatically merges `%USERPROFILE%\.cue\mcp_servers.json` into runtime configurations.
+* **Windows Store Protocol Hijack & Proxy Auth Fix**: Uses Windows-safe `cuedev://` OAuth callbacks when Microsoft Store `Cue` claims `cue://`, and routes main-process RPC/device auth requests through `electron.net.fetch` to respect Windows system proxies.
 * **100% AST Syntax Verified**: Injected code is strictly validated using Node.js Abstract Syntax Tree (`vm.Script`) prior to packing, completely eliminating Webpack `ChunkLoadError` risks.
 * **Zero-Touch Backup & Restore**: Automatic `.bak` snapshot generation before patching, with instant one-click rollback.
 

@@ -188,7 +188,6 @@ function injectMainProcess(mainCjsPath) {
       console.warn("[LocalDevice] Error merging custom user MCP servers:", err.message);
     }
 
-    const manifest = (0, import_node_path22.join)(configDirectory, "mcp_servers.json");
     const temporary = \`\${manifest}.\${process.pid}.tmp\`;
     (0, import_node_fs12.mkdirSync)(configDirectory, { recursive: true });
     (0, import_node_fs12.writeFileSync)(temporary, \`\${JSON.stringify(entries, null, 2)}\\n\`, {
@@ -199,6 +198,67 @@ function injectMainProcess(mainCjsPath) {
   }`;
 
     code = code.slice(0, start3) + repl3 + code.slice(end3 + '(0, import_node_fs12.renameSync)(temporary, manifest);\n  }'.length);
+  }
+
+  console.log('[Main 5/6] Fixing Windows browser OAuth callback hijack via cuedev://...');
+  const cbTarget = 'url.protocol !== `${this.loginScheme}:` || url.hostname !== "oauth"';
+  const cbRepl = '(url.protocol !== `${this.loginScheme}:` && url.protocol !== "cuedev:") || url.hostname !== "oauth"';
+  if (code.includes(cbTarget)) {
+    code = code.replace(cbTarget, cbRepl);
+  } else if (!code.includes('url.protocol !== "cuedev:"')) {
+    console.log('Notice: browserCallback protocol anchor not matched.');
+  }
+
+  const loginOpenTarget = 'const url = new URL("/login", agentsEnv.webOrigin);\n    url.searchParams.set("from", "desktop");\n    url.searchParams.set("type", "signIn");\n    url.searchParams.set("desktopAgents", "1");\n    url.searchParams.set("nonce", nonce);\n    const redirect = new URL("/login-success", agentsEnv.webOrigin);\n    redirect.searchParams.set("desktopAgents", "1");\n    redirect.searchParams.set("agentsScheme", agentsEnv.desktopScheme);';
+  const loginOpenRepl = 'const callbackScheme = process.platform === "win32" ? "cuedev" : agentsEnv.desktopScheme;\n    const url = new URL("/login", agentsEnv.webOrigin);\n    url.searchParams.set("from", "desktop");\n    url.searchParams.set("type", "signIn");\n    url.searchParams.set("desktopAgents", "1");\n    url.searchParams.set("agentsScheme", callbackScheme);\n    url.searchParams.set("nonce", nonce);\n    const redirect = new URL("/login-success", agentsEnv.webOrigin);\n    redirect.searchParams.set("desktopAgents", "1");\n    redirect.searchParams.set("agentsScheme", callbackScheme);';
+  if (code.includes(loginOpenTarget)) {
+    code = code.replace(loginOpenTarget, loginOpenRepl);
+  } else if (!code.includes('const callbackScheme =')) {
+    console.log('Notice: BrowserLogin.open agentsScheme anchor not matched.');
+  }
+
+  const regProtoTarget = 'ready = import_electron30.app.isPackaged ? import_electron30.app.setAsDefaultProtocolClient(this.login.scheme) : import_electron30.app.setAsDefaultProtocolClient(this.login.scheme, process.execPath, [';
+  const regProtoRepl = 'ready = import_electron30.app.isPackaged ? ((ready = import_electron30.app.setAsDefaultProtocolClient(this.login.scheme)), process.platform === "win32" ? (import_electron30.app.setAsDefaultProtocolClient("cuedev") || ready) : ready) : import_electron30.app.setAsDefaultProtocolClient(this.login.scheme, process.execPath, [';
+  if (code.includes(regProtoTarget)) {
+    code = code.replace(regProtoTarget, regProtoRepl);
+  } else if (!code.includes('setAsDefaultProtocolClient("cuedev")')) {
+    console.log('Notice: registerLoginProtocol anchor not matched.');
+  }
+
+  console.log('[Main 6/6] Bridging main-process RPC/device fetch through electron.net.fetch (system proxy aware)...');
+  const fetchHelperAnchor = 'var createTransport = (endpoint, {';
+  const fetchHelperCode = `function __cueSystemAwareFetch(input, init) {
+  try {
+    const _el = require("electron");
+    if (_el && _el.net && typeof _el.net.fetch === "function" && (!_el.app || _el.app.isReady())) {
+      return _el.net.fetch(input, init);
+    }
+  } catch {}
+  return globalThis.fetch(input, init);
+}
+var createTransport = (endpoint, {`;
+  if (code.includes(fetchHelperAnchor) && !code.includes('function __cueSystemAwareFetch')) {
+    code = code.replace(fetchHelperAnchor, fetchHelperCode);
+  }
+
+  const rpcTarget = 'createConnectTransport({\n  baseUrl: endpoint,\n  jsonOptions: { ignoreUnknownFields: true },';
+  const rpcRepl = 'createConnectTransport({\n  baseUrl: endpoint,\n  fetch: __cueSystemAwareFetch,\n  jsonOptions: { ignoreUnknownFields: true },';
+  if (code.includes(rpcTarget)) {
+    code = code.replace(rpcTarget, rpcRepl);
+  } else if (!code.includes('fetch: __cueSystemAwareFetch')) {
+    console.log('Notice: createConnectTransport anchor not matched.');
+  }
+
+  const devTokTarget = 'const response2 = await fetch(\n      `${serviceOrigins.node}/api/desktop/device-token`,';
+  const devTokRepl = 'const response2 = await __cueSystemAwareFetch(\n      `${serviceOrigins.node}/api/desktop/device-token`,';
+  if (code.includes(devTokTarget)) {
+    code = code.replace(devTokTarget, devTokRepl);
+  }
+
+  const devRevokeTarget = 'await fetch(`${serviceOrigins.node}/api/desktop/device-token/revoke`';
+  const devRevokeRepl = 'await __cueSystemAwareFetch(`${serviceOrigins.node}/api/desktop/device-token/revoke`';
+  if (code.includes(devRevokeTarget)) {
+    code = code.replace(devRevokeTarget, devRevokeRepl);
   }
 
   console.log('Validating modified main.cjs syntax with vm.Script...');
